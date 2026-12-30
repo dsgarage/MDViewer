@@ -1,0 +1,20 @@
+// node Tests/test.js [フォルダ…] : 書式の確認。フォルダを渡すと実物の .md を全部変換し、止まらないことも確かめる
+const { renderMarkdown: r } = require('../Resources/markdown.js'), fs = require('fs'), path = require('path'); let bad = 0;
+const t = (n, md, ...want) => { const h = r(md); for (const w of want) if (w instanceof RegExp ? !w.test(h) : !h.includes(w)) { bad++; console.log('NG', n, '\n  want', w, '\n  got ', h); } };
+t('見出し', '# 題 `x`', '<h1 id="題-x">題 <code>x</code></h1>');
+t('表', '|a|b|\n|---|--:|\n|1|`x|y`|\n|[l](a.md)|p\\|q|', '<th class="right">b</th>', '<code>x|y</code>', 'data-href="a.md"', 'p|q');
+t('入れ子', '- a\n  - b\n    - c\n- d', '<ul><li>a<ul><li>b<ul><li>c</li></ul></li></ul></li><li>d</li></ul>');
+t('番号', '3. a\n4. b', '<ol start="3"><li>a</li><li>b</li></ol>');
+t('空行入り', '1. a\n\n2. b', '<ol start="1"><li>a</li><li>b</li></ol>');
+t('チェック', '- [x] a\n- [ ] b', 'disabled checked>a', 'disabled>b');
+t('コード', '```sh\n# a <b>\n```\nx', '<pre><code># a &lt;b&gt;</code></pre><p>x</p>');
+t('生の HTML は無効', '<script>alert(1)</script> <img src=x onerror=a>', '&lt;script&gt;', '&lt;img');
+t('属性の注入', '[a](x" onclick="b) ![q" onerror="z](u)', /^(?!.*<[^>]*"\s+on(click|error)=)/);
+t('強調', '**a** *b* ~~c~~ snake_case_x __d__ 2 * 3 * 4', '<strong>a</strong>', '<em>b</em>', '<del>c</del>', 'snake_case_x', '<strong>d</strong>', '2 * 3 * 4');
+t('強調の中のコード', '**`a` を b**', '<strong><code>a</code> を b</strong>');
+t('URL', '見る https://a.jp/b_c_d、次', 'data-href="https://a.jp/b_c_d"', '</a>、次');
+t('引用', '> a\n> - b', '<blockquote><p>a</p><ul><li>b</li></ul></blockquote>');
+t('改行', 'a\nb', '<p>a<br>b</p>'); t('線', '---', '<hr>'); t('前付け', '---\nname: x\n---\n# a', '文書の情報', '<h1');
+t('括弧つき URL', '[a](b(c).md)', 'data-href="b(c).md"');
+let n = 0, slow = [0, '']; const walk = (d, k) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (k < 5 && !/^(node_modules|\.git|\.venv)$/.test(e.name)) walk(p, k + 1); } else if (/\.md$/.test(e.name)) { const s = Date.now(); try { r(fs.readFileSync(p, 'utf8')); } catch (x) { bad++; console.log('NG', p, x.message); } n++; const ms = Date.now() - s; if (ms > slow[0]) slow = [ms, p]; } } };
+process.argv.slice(2).forEach(d => walk(d, 0)); console.log(bad ? bad + ' 件 NG' : 'すべて OK', '| 実物', n, '件 | 最長', ...slow); process.exit(bad ? 1 : 0);

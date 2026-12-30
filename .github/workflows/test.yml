@@ -1,0 +1,16 @@
+name: test
+on:
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node Tests/test.js
