@@ -26,3 +26,7 @@ Markdown を読むための macOS アプリです。編集と通信はしませ�
 - `zsh scripts/build.sh` → `dist/MDViewer.app`
 - `node Tests/test.js [フォルダ…]` で書式の確認。フォルダを渡すと実物の `.md` も全部変換する
 - `MDVIEWER_SNAPSHOT=out.png dist/MDViewer.app/Contents/MacOS/MDViewer <ファイル>` で表示を画像に保存する
+
+## ライセンス
+
+MIT です。[LICENSE](LICENSE) を見てください。
